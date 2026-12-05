@@ -1,0 +1,28 @@
+{
+  "name": "fraudshield-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "FraudShield AI - AI-powered scam detection and prevention platform",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:backend": "node tests/backend.test.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.2.0"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.70.0"
+  }
+}

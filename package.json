@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:gh-pages": "vite build --mode ghpages",
     "preview": "vite preview",
     "test:backend": "node tests/backend.test.mjs"
   },

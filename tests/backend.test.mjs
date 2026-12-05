@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { analyzeUrlLocally, extractUrlsFromText } from "../src/utils/urlAnalyzer.js";
+import { analyzeLocally } from "../src/utils/localAnalyzer.js";
+import { EXAMPLE_SCENARIOS } from "../src/data/examples.js";
 import { validateAnalyzeRequest, validateAiResponse } from "../api/_lib/validation.js";
 import handler from "../api/analyze.js";
 
@@ -228,5 +230,27 @@ test("Live Gemini /api/analyze integration across 8 required scenarios", { skip:
       `${s.name} expected ${s.expectLevels.join("/")}, got ${res.body.riskLevel} (${res.body.riskScore})`
     );
     console.log(`PASS ${s.name}: ${res.body.riskLevel} (${res.body.riskScore}/100) - ${res.body.verdict}`);
+  }
+});
+
+test("Local heuristic fallback handles all example scenarios with valid schema", () => {
+  for (const example of EXAMPLE_SCENARIOS) {
+    const res = analyzeLocally({
+      message: example.message,
+      url: example.url,
+      category: example.category
+    });
+    const validated = validateAiResponse(res);
+    assert.equal(validated.ok, true, `${example.id} invalid schema: ${validated.error}`);
+    assert.equal(res.meta.isLocalFallback, true);
+
+    if (example.tag === "Legit Test" || example.id === "legit-url") {
+      assert.equal(res.riskLevel, "Low", `${example.id} should be Low, got ${res.riskLevel} (${res.riskScore})`);
+    } else {
+      assert.ok(
+        res.riskLevel === "High" || res.riskLevel === "Medium",
+        `${example.id} should be Medium/High, got ${res.riskLevel} (${res.riskScore})`
+      );
+    }
   }
 });

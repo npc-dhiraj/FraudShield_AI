@@ -147,7 +147,9 @@ export function RiskAssessmentCard({ result, isLoading }) {
               {levelUpper} RISK
             </span>
             <span className="heuristic-tag">
-              Heuristic Assessment — Not Probability or Proof
+              {result?.meta?.isLocalFallback
+                ? "Local Heuristic Mode (Static Demo)"
+                : "Heuristic Assessment — Not Probability or Proof"}
             </span>
           </div>
 

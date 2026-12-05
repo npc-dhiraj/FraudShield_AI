@@ -7,6 +7,7 @@ import { SafetyAssistant } from "./components/SafetyAssistant.jsx";
 import { ScanHistory } from "./components/ScanHistory.jsx";
 import { Footer } from "./components/Footer.jsx";
 import { analyzeUrlLocally, extractUrlsFromText } from "./utils/urlAnalyzer.js";
+import { analyzeLocally } from "./utils/localAnalyzer.js";
 import {
   loadScanHistory,
   saveScanToHistory,
@@ -69,28 +70,64 @@ export default function App() {
     setError("");
     setIsLoading(true);
 
+    const requestData = {
+      message: trimmedMessage,
+      url: trimmedUrl,
+      category
+    };
+
     try {
-      const response = await fetch("/api/analyze", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          message: trimmedMessage,
-          url: trimmedUrl,
-          category
-        })
-      });
-
       let payload;
-      try {
-        payload = await response.json();
-      } catch {
-        throw new Error("Received an unreadable response from the analysis server.");
-      }
 
-      if (!response.ok) {
-        throw new Error(payload?.error || `Analysis failed (HTTP ${response.status}).`);
+      if (import.meta.env.VITE_STATIC_MODE === "true") {
+        payload = analyzeLocally(requestData);
+      } else {
+        let shouldFallbackLocally = false;
+
+        try {
+          const response = await fetch("/api/analyze", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify(requestData)
+          });
+
+          const contentType = response.headers.get("content-type") || "";
+          const isJson = contentType.includes("application/json");
+
+          if ((response.status === 404 || response.status === 405) && !isJson) {
+            shouldFallbackLocally = true;
+          } else {
+            let parsed;
+            try {
+              parsed = await response.json();
+            } catch {
+              if (!response.ok) {
+                shouldFallbackLocally = true;
+              } else {
+                throw new Error("Received an unreadable response from the analysis server.");
+              }
+            }
+
+            if (!shouldFallbackLocally) {
+              if (!response.ok) {
+                throw new Error(parsed?.error || `Analysis failed (HTTP ${response.status}).`);
+              }
+              payload = parsed;
+            }
+          }
+        } catch (fetchErr) {
+          if (fetchErr instanceof TypeError) {
+            shouldFallbackLocally = true;
+          } else {
+            throw fetchErr;
+          }
+        }
+
+        if (shouldFallbackLocally) {
+          payload = analyzeLocally(requestData);
+        }
       }
 
       setResult(payload);

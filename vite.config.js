@@ -85,10 +85,19 @@ function localApiMiddlewarePlugin() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), localApiMiddlewarePlugin()],
-  build: {
-    outDir: "dist",
-    sourcemap: false
-  }
+export default defineConfig(({ mode }) => {
+  const isGhPages = mode === "ghpages";
+  return {
+    base: process.env.VITE_BASE_PATH || (isGhPages ? "/FraudShield_AI/" : "/"),
+    plugins: [react(), localApiMiddlewarePlugin()],
+    define: isGhPages
+      ? {
+          "import.meta.env.VITE_STATIC_MODE": JSON.stringify("true")
+        }
+      : undefined,
+    build: {
+      outDir: "dist",
+      sourcemap: false
+    }
+  };
 });
